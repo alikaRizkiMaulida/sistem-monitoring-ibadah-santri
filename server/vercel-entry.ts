@@ -5,13 +5,13 @@ const app = createApiApp();
 
 /**
  * Vercel Serverless Function handler (/api/index.js).
- * Memastikan req.url selalu diawali /api/ meskipun Vercel melakukan rewrite.
+ * Mendukung pemanggilan langsung (/api/...) maupun hasil rewrite Vercel.
  */
 export default function handler(req: Request, res: Response) {
   try {
     const currentUrl = req.url || '/';
 
-    // Jika Vercel rewrite meneruskan parameter query __path=...
+    // Normalisasi bila URL direwrite dengan query parameter __path
     const urlObj = new URL(currentUrl, 'http://localhost');
     const rewrittenPath = urlObj.searchParams.get('__path');
     if (rewrittenPath !== null) {

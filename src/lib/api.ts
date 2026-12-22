@@ -20,6 +20,56 @@ export class ApiError extends Error {
   }
 }
 
+function extractErrorMessage(data: unknown, status: number): string {
+  if (typeof data === 'object' && data !== null) {
+    const obj = data as Record<string, unknown>;
+
+    if (typeof obj.error === 'string' && obj.error.trim()) {
+      return obj.error.trim();
+    }
+
+    // Format error standar Vercel / cloud gateway: { error: { code, message } }
+    if (typeof obj.error === 'object' && obj.error !== null) {
+      const nested = obj.error as Record<string, unknown>;
+      const nestedMsg =
+        typeof nested.message === 'string' && nested.message.trim()
+          ? nested.message.trim()
+          : '';
+      const nestedCode =
+        typeof nested.code === 'string' && nested.code.trim()
+          ? nested.code.trim()
+          : '';
+      if (nestedMsg && nestedCode) {
+        return `Server error (${nestedCode}): ${nestedMsg}`;
+      }
+      if (nestedMsg) return nestedMsg;
+      if (nestedCode) return `Server error (${nestedCode}).`;
+    }
+
+    if (typeof obj.message === 'string' && obj.message.trim()) {
+      return obj.message.trim();
+    }
+  }
+
+  if (typeof data === 'string') {
+    const trimmed = data.trim();
+    if (trimmed && !trimmed.startsWith('<!doctype') && !trimmed.startsWith('<html')) {
+      return trimmed.slice(0, 200);
+    }
+  }
+
+  if (status === 405) {
+    return 'Endpoint API tidak mengizinkan metode ini (405). Pastikan fungsi /api/index.js ikut ter-deploy di Vercel.';
+  }
+  if (status === 404) {
+    return 'Endpoint API tidak ditemukan (404). Pastikan rewrite /api/* di vercel.json mengarah ke /api/index.';
+  }
+  if (status >= 500) {
+    return `Terjadi gangguan pada server API (${status}). Cek log fungsi di Vercel.`;
+  }
+  return `Permintaan gagal (${status}).`;
+}
+
 export async function apiRequest<T>(
   path: string,
   options: RequestInit = {}
@@ -45,13 +95,7 @@ export async function apiRequest<T>(
   const data = contentType.includes('application/json') ? await res.json() : await res.text();
 
   if (!res.ok) {
-    const msg =
-      typeof data === 'object' && data && 'error' in data
-        ? String((data as { error: unknown }).error)
-        : res.status === 405
-          ? 'Endpoint API belum aktif atau metode tidak diizinkan (405). Pastikan fungsi /api/index.js ikut ter-deploy.'
-          : `Permintaan gagal (${res.status}).`;
-    throw new ApiError(msg, res.status, data);
+    throw new ApiError(extractErrorMessage(data, res.status), res.status, data);
   }
 
   return data as T;

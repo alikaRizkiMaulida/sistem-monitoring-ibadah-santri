@@ -44,6 +44,7 @@ export default function App() {
   const [theme, setTheme] = useState<'light' | 'dark'>(readInitialTheme);
   const [booting, setBooting] = useState(true);
   const [needsSetup, setNeedsSetup] = useState(false);
+  const [bootError, setBootError] = useState<string | null>(null);
   const [user, setUser] = useState<User | null>(null);
 
   const [activeView, setActiveView] = useState<ActiveView>('ringkasan');
@@ -87,10 +88,16 @@ export default function App() {
     let active = true;
     apiRequest<{ needsSetup: boolean }>('/api/auth/setup-status')
       .then((res) => {
-        if (active) setNeedsSetup(res.needsSetup);
+        if (active) {
+          setNeedsSetup(Boolean(res.needsSetup));
+          setBootError(null);
+        }
       })
-      .catch(() => {
-        if (active) setNeedsSetup(false);
+      .catch((err) => {
+        if (active) {
+          setNeedsSetup(false);
+          setBootError(err instanceof Error ? err.message : 'Gagal menghubungi server API.');
+        }
       })
       .finally(() => {
         if (active) setBooting(false);
@@ -397,10 +404,13 @@ export default function App() {
     return (
       <AuthScreen
         needsSetup={needsSetup}
+        initialError={bootError}
         isDark={theme === 'dark'}
         onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+        onRequireSetup={() => setNeedsSetup(true)}
         onAuthenticated={(authenticatedUser) => {
           setNeedsSetup(false);
+          setBootError(null);
           setUser(authenticatedUser);
           setActiveView(authenticatedUser.role === 'guru' ? 'checklist' : 'ringkasan');
         }}

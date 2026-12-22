@@ -1,4 +1,4 @@
-import express, { type Express } from 'express';
+import express, { type Express, type NextFunction, type Request, type Response } from 'express';
 import { buildApiRouter } from './routes.ts';
 
 /**
@@ -8,9 +8,18 @@ import { buildApiRouter } from './routes.ts';
  */
 export function createApiApp(): Express {
   const app = express();
+  const jsonParser = express.json({ limit: '1mb' });
 
   app.set('trust proxy', 1);
-  app.use(express.json({ limit: '1mb' }));
+
+  // Hindari hang jika runtime serverless (Vercel) sudah mem-parsing req.body
+  app.use((req, res, next) => {
+    if (req.body && typeof req.body === 'object' && !Buffer.isBuffer(req.body)) {
+      next();
+      return;
+    }
+    jsonParser(req, res, next);
+  });
 
   app.use((_req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -22,6 +31,13 @@ export function createApiApp(): Express {
 
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: 'Endpoint API tidak ditemukan.' });
+  });
+
+  // Handler error JSON agar tidak pernah mengembalikan HTML error page mentah
+  app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    console.error('API Error:', err);
+    if (res.headersSent) return;
+    res.status(500).json({ error: 'Terjadi kesalahan internal pada server API.' });
   });
 
   return app;

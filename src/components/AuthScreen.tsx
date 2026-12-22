@@ -5,15 +5,19 @@ import type { User } from '../types';
 
 interface AuthScreenProps {
   needsSetup: boolean;
+  initialError?: string | null;
   isDark: boolean;
   onToggleTheme: () => void;
+  onRequireSetup?: () => void;
   onAuthenticated: (user: User) => void;
 }
 
 export function AuthScreen({
   needsSetup,
+  initialError = null,
   isDark,
   onToggleTheme,
+  onRequireSetup,
   onAuthenticated,
 }: AuthScreenProps) {
   const [username, setUsername] = useState('admin');
@@ -22,7 +26,7 @@ export function AuthScreen({
   const [namaLengkap, setNamaLengkap] = useState('H. Ahmad Fauzi');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(initialError);
 
   async function handleSetup(e: FormEvent) {
     e.preventDefault();
@@ -66,7 +70,18 @@ export function AuthScreen({
       setAuthToken(res.token);
       onAuthenticated(res.user);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal masuk ke sistem.');
+      if (
+        err &&
+        typeof err === 'object' &&
+        'data' in err &&
+        typeof (err as { data?: unknown }).data === 'object' &&
+        (err as { data?: { needsSetup?: boolean } }).data?.needsSetup
+      ) {
+        onRequireSetup?.();
+        setError('Akun admin belum diaktifkan. Silakan buat password awal di formulir ini.');
+      } else {
+        setError(err instanceof Error ? err.message : 'Gagal masuk ke sistem.');
+      }
     } finally {
       setLoading(false);
     }

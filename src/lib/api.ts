@@ -48,7 +48,9 @@ export async function apiRequest<T>(
     const msg =
       typeof data === 'object' && data && 'error' in data
         ? String((data as { error: unknown }).error)
-        : `Permintaan gagal (${res.status})`;
+        : res.status === 405
+          ? 'Endpoint API belum aktif atau metode tidak diizinkan (405). Pastikan fungsi /api/index.js ikut ter-deploy.'
+          : `Permintaan gagal (${res.status}).`;
     throw new ApiError(msg, res.status, data);
   }
 

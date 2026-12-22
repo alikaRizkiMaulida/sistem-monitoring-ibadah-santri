@@ -2,30 +2,13 @@ import 'dotenv/config';
 import express from 'express';
 import path from 'path';
 import { createServer as createViteServer } from 'vite';
-import { buildApiRouter } from './server/routes.ts';
+import { createApiApp } from './server/app.ts';
 
 const PORT = Number(process.env.PORT) || 3000;
 const isProd = process.env.NODE_ENV === 'production';
 
 async function startServer() {
-  const app = express();
-
-  app.use(express.json({ limit: '1mb' }));
-
-  // Basic security headers compatible with AI Studio preview iframe
-  app.use((_req, res, next) => {
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-    next();
-  });
-
-  // Mount API routes
-  app.use('/api', buildApiRouter());
-
-  // 404 handler for unknown API routes
-  app.use('/api', (_req, res) => {
-    res.status(404).json({ error: 'Endpoint API tidak ditemukan.' });
-  });
+  const app = createApiApp();
 
   if (!isProd) {
     const vite = await createViteServer({

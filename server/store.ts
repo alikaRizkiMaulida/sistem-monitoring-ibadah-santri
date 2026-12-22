@@ -12,7 +12,9 @@ import type {
   UserRole,
 } from './types.ts';
 
-const DATA_DIR = path.resolve(process.cwd(), '.data');
+const DATA_DIR = process.env.VERCEL
+  ? path.resolve('/tmp', 'ulul-albab-data')
+  : path.resolve(process.cwd(), '.data');
 const DATA_FILE = path.resolve(DATA_DIR, 'mutabaah-store.json');
 
 export function formatLocalDate(date: Date): string {

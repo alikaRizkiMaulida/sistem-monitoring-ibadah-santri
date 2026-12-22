@@ -36,6 +36,12 @@ export function buildApiRouter() {
   const router = Router();
   const { requireAuth, requireRole } = createAuthMiddleware((id) => store.getUserById(id));
 
+  // ==================== HEALTH CHECK ====================
+
+  router.get('/health', (_req, res: Response) => {
+    res.json({ ok: true, service: "Mutaba'ah Ulul Albab API" });
+  });
+
   // ==================== AUTH & FIRST-RUN SETUP ====================
 
   router.get('/auth/setup-status', (_req, res: Response) => {

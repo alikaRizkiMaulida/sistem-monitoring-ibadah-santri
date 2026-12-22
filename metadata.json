@@ -1,0 +1,6 @@
+{
+  "name": "Mutaba'ah Ulul Albab",
+  "description": "Sistem Monitoring Ibadah Santri & Siswa TPQ / Pesantren Ulul Albab — Yayasan Adrikma Ulul Albab, Cileungsi, Bogor.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

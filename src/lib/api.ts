@@ -62,7 +62,7 @@ function extractErrorMessage(data: unknown, status: number): string {
     return 'Endpoint API tidak mengizinkan metode ini (405). Pastikan fungsi /api/index.js ikut ter-deploy di Vercel.';
   }
   if (status === 404) {
-    return 'Endpoint API tidak ditemukan (404). Pastikan rewrite /api/* di vercel.json mengarah ke /api/index.';
+    return 'Endpoint API tidak ditemukan (404). Cek /api/health dan pastikan api/index.js ikut ter-deploy di Vercel.';
   }
   if (status >= 500) {
     return `Terjadi gangguan pada server API (${status}). Cek log fungsi di Vercel.`;
